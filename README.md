@@ -7,15 +7,15 @@ Zero-coupon US Treasury yield curve, short-term funding rates, and term-premium 
 
 ## Quick Start
 
-This project uses [uv](https://docs.astral.sh/uv/) for dependency management:
+This project uses [uv](https://docs.astral.sh/uv/) for dependency management (`uv run` automatically creates and syncs `.venv`):
 
 ```bash
-uv sync
 uv run chartbook trust .
 uv run chartbook run
+uv run chartbook snapshot
 ```
 
-`chartbook run` runs `uv run doit` and renders the documentation site into `docs/`. Commit and run `uv run chartbook snapshot` to publish a snapshot to your local store.
+If `chartbook` is already installed in your shell, you can omit `uv run` (`chartbook run` runs `uv run doit` under the hood and renders the documentation site into `docs/`).
 
 
 ### Other commands
