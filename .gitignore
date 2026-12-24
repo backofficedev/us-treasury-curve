@@ -36,6 +36,7 @@ _docs/
 .doit-db.sqlite*
 /chartbook.links.toml
 .DS_Store
+uv.lock
 
 
 ##############

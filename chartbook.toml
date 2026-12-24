@@ -14,7 +14,7 @@ os_compatibility = [
 
 # Named commands. `chartbook run` runs `build`.
 [scripts]
-build = "doit"
+build = "uv run doit"
 
 [notebooks.01_repo_market_summary]
 description = "Summary charts using public repo and short-term funding data."

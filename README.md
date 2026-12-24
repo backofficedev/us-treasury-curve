@@ -7,24 +7,15 @@ Zero-coupon US Treasury yield curve, short-term funding rates, and term-premium 
 
 ## Quick Start
 
-The quickest way to run code in this repo is to use the following steps.
+This project uses [uv](https://docs.astral.sh/uv/) for dependency management:
 
-
-First, create a virtual environment and activate it:
 ```bash
-python -m venv .venv
-source .venv/bin/activate  # On Windows: .venv\Scripts\activate
-```
-Then install the dependencies:
-```bash
-pip install -r requirements.txt
+uv sync
+uv run chartbook trust .
+uv run chartbook run
 ```
 
-Finally, run the project tasks:
-```bash
-doit
-```
-And that's it!
+`chartbook run` runs `uv run doit` and renders the documentation site into `docs/`. Commit and run `uv run chartbook snapshot` to publish a snapshot to your local store.
 
 
 ### Other commands
