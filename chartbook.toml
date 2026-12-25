@@ -1,5 +1,5 @@
 [project]
-requires_chartbook = ">=0.4.0"
+requires_chartbook = ">=0.8.0"
 name = "US Treasury Yield Curve"
 description = "Zero-coupon US Treasury yield curve, short-term funding rates, and term-premium spreads from the Federal Reserve and OFR."
 contributors = [

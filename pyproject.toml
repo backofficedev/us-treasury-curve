@@ -4,10 +4,11 @@ version = "0.1.0"
 description = "Zero-coupon US Treasury yield curve, short-term funding rates, and term-premium spreads from the Federal Reserve and OFR."
 requires-python = ">=3.12"
 dependencies = [
-    "chartbook>=0.7.0",
+    "chartbook>=0.8.0",
     "colorama",
     "doit==0.36.0",
     "duckdb",
+    "fredapi",
     "ipykernel",
     "ipython",
     "jupyter",
