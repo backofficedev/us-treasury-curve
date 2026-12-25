@@ -82,7 +82,7 @@ environ["PLOTLY_RENDERER"] = "plotly_mimetype+notebook_connected"
 # fmt: off
 ## Helper functions for automatic execution of Jupyter notebooks
 def jupyter_execute_notebook(notebook_path):
-    return f'jupyter nbconvert --log-level=ERROR --execute --to notebook --ClearMetadataPreprocessor.enabled=True --inplace "{notebook_path}"'
+    return f'jupyter nbconvert --log-level=ERROR --ExecutePreprocessor.extra_arguments=--log-level=ERROR --execute --to notebook --ClearMetadataPreprocessor.enabled=True --inplace "{notebook_path}"'
 def jupyter_to_html(notebook_path, output_dir=OUTPUT_DIR):
     return f'jupyter nbconvert --log-level=ERROR --to html --output-dir="{output_dir}" "{notebook_path}"'
 # fmt: on

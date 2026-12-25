@@ -9,6 +9,7 @@ A tutorial has to work for everyone, on every day, so each pull tries in order:
 Each download is tried a few times first, because these servers are sometimes slow.
 """
 
+import sys
 import time
 import warnings
 from concurrent.futures import ThreadPoolExecutor
@@ -24,12 +25,27 @@ FRED_PUBLIC = "https://fred.stlouisfed.org/graph/fredgraph.csv"
 
 TRIES = 3
 WAIT = 1  # seconds before the second try; doubles each time
-TIMEOUT = 30  # seconds without an answer
+TIMEOUT = (5, 30)  # seconds to connect, and seconds without an answer after that
 WORKERS = 4  # FRED series downloaded at once
 
 
 class DownloadError(Exception):
     """A download that failed on every try."""
+
+
+def warn(message):
+    """Raise a warning that stands on its own lines, without the file and line it came from."""
+    usual = warnings.formatwarning
+    warnings.formatwarning = lambda text, *args, **kwargs: f"\n*** WARNING: {text}\n\n"
+    try:
+        warnings.warn(message, stacklevel=2)
+    finally:
+        warnings.formatwarning = usual
+
+
+def say(message):
+    """Print where the data came from. doit hides what a task prints, but not on stderr."""
+    print(message, file=sys.stderr)
 
 
 def fetch(url, params=None):
@@ -100,13 +116,14 @@ def fred(series_ids, start, end):
     api_key = get("FRED_API_KEY", default=None)
     if api_key:
         try:
-            return _fred_frame(series_ids, lambda s: _fred_api(s, start, end, api_key))
+            frame = _fred_frame(series_ids, lambda s: _fred_api(s, start, end, api_key))
+            say(f"Downloaded {len(series_ids)} FRED series with your FRED_API_KEY.")
+            return frame
         except DownloadError as error:
-            warnings.warn(
-                f"FRED_API_KEY did not work ({error}). Trying FRED's public download.",
-                stacklevel=2,
-            )
-    return _fred_frame(series_ids, lambda s: _fred_public(s, start, end))
+            warn(f"FRED_API_KEY did not work ({error}).\n    Trying FRED's public download.")
+    frame = _fred_frame(series_ids, lambda s: _fred_public(s, start, end))
+    say(f"Downloaded {len(series_ids)} FRED series from FRED's public download.")
+    return frame
 
 
 def or_builtin(download, name):
@@ -114,14 +131,13 @@ def or_builtin(download, name):
     try:
         return download()
     except DownloadError as error:
-        path = BUILTIN_DIR / name
-        warnings.warn(
-            f"USING BUILT-IN DATA: the download failed ({error}), so this build uses "
-            f"the copy in builtin_data/{name}. It is good enough for the tutorial, but it may be out of "
-            "date. To try the download again: uv run doit forget pull && uv run chartbook run",
-            stacklevel=2,
+        warn(
+            f"USING BUILT-IN DATA from builtin_data/{name}\n"
+            f"    The download failed ({error}).\n"
+            "    This copy is fine for the tutorial, but it may be out of date.\n"
+            '    To try again later, see "Where the data comes from" in README.md.'
         )
-        return pd.read_parquet(path)
+        return pd.read_parquet(BUILTIN_DIR / name)
 
 
 def save_builtin(frame, name):

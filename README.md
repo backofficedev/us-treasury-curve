@@ -28,7 +28,7 @@ The first run asks once whether to trust the folder, and takes a few minutes, mo
 
 ## Compared with published numbers
 
-| Number | Date | Published | This repo | Source |
+| Number | Date | Published | This repo (Dec 2026) | Source |
 |---|---|---|---|---|
 | 2-year zero-coupon yield, % | May 9, 2006 | 4.94 | 4.94 | GSW, read off Figure 4 |
 | 10-year zero-coupon yield, % | May 9, 2006 | 5.16 | 5.16 | GSW, read off Figure 4 |
@@ -36,6 +36,7 @@ The first run asks once whether to trust the folder, and takes a few minutes, mo
 | First day with a 30-year yield | | Nov 25, 1985 | Nov 25, 1985 | GSW, page 19 |
 | Tri-party repo rate less the middle of the Fed's target range, % | Sep 17, 2019 | 3.06 | 2.92 | OFR, Figure 1 |
 | Bank reserves, trillions of dollars | Oct 2014 | 2.8 | 2.76 | OFR, page 7 |
+| Average daily change in repo volume, % | Dec 2019 to Jul 2022 | 0.11 | 0.14 | OFR, page 13 |
 | Standard deviation of the daily change in repo volume, % | Dec 2019 to Jul 2022 | 2.47 | 2.47 | OFR, page 13 |
 
 - **GSW:** Gurkaynak, Sack and Wright (2006), [The U.S. Treasury Yield Curve: 1961 to the Present](https://www.federalreserve.gov/pubs/feds/2006/200628/200628pap.pdf), FEDS 2006-28. It prints no table of yields, so these were measured on its chart.
@@ -58,7 +59,10 @@ To try the downloads again later:
 ```bash
 uv run doit forget pull
 uv run chartbook run
+uv run chartbook lock outputs --update
 ```
+
+The last command accepts numbers that were revised since the first build. If `chartbook snapshot` then says that `claims/` has changes that are not committed, the revision reached the claim: commit the change and run it again.
 
 ## The tutorial
 

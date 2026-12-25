@@ -115,3 +115,9 @@ def test_the_built_in_copy_is_the_last_resort_and_says_so(web, monkeypatch, tmp_
             lambda: download.fred(["GDP"], "2020-01-01", "2020-12-31"), "fred.parquet"
         )
     pd.testing.assert_frame_equal(frame, copy)
+
+
+def test_a_build_says_where_the_data_came_from(web, capsys):
+    web.answer = public
+    download.fred(["GDP"], "2020-01-01", "2020-12-31")
+    assert "from FRED's public download" in capsys.readouterr().err

@@ -196,7 +196,7 @@ ax.legend(loc="center left", bbox_to_anchor=(1, 0.5))
 # Now, let's spend some time trying to understand this plot.
 #
 # ### Reserve Levels vs Spikes
-# First of all, depository intitutions have a choice between keeping their reserves at the Fed and earning interest on reserve balances or lending the money into repo. When the repo rates were spiking in 2018 and 2019, I would imagine that total reserve levels would be low.
+# First of all, depository institutions have a choice between keeping their reserves at the Fed and earning interest on reserve balances or lending the money into repo. When the repo rates were spiking in 2018 and 2019, I would imagine that total reserve levels would be low.
 
 # %%
 df["net_fed_repo"] = (df["RPONTSYD"] - df["RRPONTSYD"]) / 1000
@@ -354,7 +354,7 @@ len(df.index[df["is_SOFR_above_fed_upper"]])
 df.index[df["is_SOFR_above_fed_upper"]]
 
 # %% [markdown]
-# **SOFR vs Interest of Reserves**
+# **SOFR vs Interest on Reserves**
 #
 # This measure is good because it represents a kind of arbitrage opportunity. Either leave money at Fed to earn interest, or put money into repo market. This is what the paper, "Reserves Were Not So Ample After All" uses.
 
@@ -416,7 +416,7 @@ df.info()
 # %% [markdown]
 # I don't include GCF in this first comparison, because it has a lot of missing values. I want to only compare values for which all rates are non-null. That's why I drop the whole row when any rate is missing.
 #
-# Here, we see that DVP average is lower than Triparty average. SOFR is closer to triparty, but is still lower. This is because SOFR tries to remove specials.
+# Here, we see that DVP average is lower than Triparty average. SOFR and triparty are almost the same on average. SOFR includes DVP trades but tries to remove specials, which are what pull the DVP average down.
 #
 # Notice, however, that this is different when comparing the 75% percentiles. SOFR is higher than triparty and DVP is even higher.
 

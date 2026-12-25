@@ -1,4 +1,6 @@
 [project]
+# Its name for the pipelines that read it, the same in every clone and fork
+id = "backofficedev/us_treasury_curve"
 requires_chartbook = ">=0.8.0"
 name = "US Treasury Yield Curve"
 description = "Zero-coupon US Treasury yield curve, short-term funding rates, and term-premium spreads from the Federal Reserve and OFR."

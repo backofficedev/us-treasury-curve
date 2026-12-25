@@ -84,8 +84,9 @@ def test_repo_spike_of_september_17_2019(repo):
     day = repo.loc["2019-09-17"]
     ours = day["Tri_Party_Overnight_Average_Rate"] - day["target_midpoint"]
     # The paper averages new overnight repos backed by Treasuries, from confidential data. The public
-    # series has overnight and open repos with any collateral, so allow 0.2 points. That
-    # still fails a spread over the top of the target range in place of its midpoint.
+    # series has overnight and open repos with any collateral, so allow 0.2 points. The target range
+    # was 2.00 to 2.25 that day, so check the midpoint by itself: 0.2 is too wide to catch it.
+    assert day["target_midpoint"] == pytest.approx(2.125)
     assert ours == pytest.approx(3.06, abs=0.2)
 
 

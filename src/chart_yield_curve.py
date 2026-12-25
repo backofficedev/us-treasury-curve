@@ -59,7 +59,7 @@ fig.update_layout(
 
 fig.update_xaxes(
     tickmode="linear",
-    tick0=1,
+    tick0=0,
     dtick=5,
 )
 
