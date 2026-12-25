@@ -1,5 +1,5 @@
 
-**Description:** This chart displays the most recent U.S. Treasury zero-coupon yield curve, showing yields across maturities from 1 to 30 years. The yields are derived from the Gurkaynak, Sack, and Wright (2007) model published by the Federal Reserve.
+**Description:** This chart displays the U.S. Treasury zero-coupon yield curve on the last day of the sample, showing yields across maturities from 1 to 30 years. The yields are derived from the Gurkaynak, Sack, and Wright (2007) model published by the Federal Reserve.
 
 **Relevance for Financial Analysis:** The yield curve is a fundamental indicator for:
 - Monetary policy expectations
@@ -14,7 +14,7 @@
 
 **Formulas Used:** N/A (direct visualization of yield curve data)
 
-**Data Cleaning Information:** The chart shows the most recent available observation from the Fed's yield curve dataset.
+**Data Cleaning Information:** The chart shows the last observation in the sample, which ends on December 31, 2025.
 
 **What does this add?** Provides a snapshot of the current term structure of interest rates across all available maturities.
 

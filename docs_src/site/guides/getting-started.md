@@ -1,22 +1,18 @@
 # Getting Started
 
-How to set up and run the yield curve analysis pipeline.
-
-## Prerequisites
-
-- Python 3.10+
-- Required packages: `pip install -r requirements.txt`
-
-## Running the Pipeline
-
-1. Pull the data: `doit pull_data`
-2. Run analysis: `doit run_notebooks`
-3. Build the site: `chartbook docs build`
-
-## Viewing the Output
-
-After building, open `docs/index.html` in your browser or serve locally:
+You need git and [uv](https://docs.astral.sh/uv/).
 
 ```console
-python -m http.server -d ./docs
+git clone https://github.com/backofficedev/us-treasury-curve.git
+cd us-treasury-curve
+uv run chartbook run
 ```
+
+This downloads the data, draws the charts, runs the notebooks and builds this site.
+Open `docs/index.html` in a browser to see it.
+
+`uv run pytest` compares the result with published numbers, and
+`uv run chartbook snapshot` saves it for other pipelines, such as
+[treasury-rate-forecasts](https://github.com/backofficedev/treasury-rate-forecasts).
+
+You do not need an API key. See [Data Sources](../data-sources.md).

@@ -167,7 +167,7 @@ docs_path = "./docs_src/charts/repo_rates.md"
 
 [charts.yield_curve_current]
 name = "Current Yield Curve"
-description = "Most recent U.S. Treasury zero-coupon yield curve"
+description = "U.S. Treasury zero-coupon yield curve on the last day of the sample"
 depends_on = ["dataframe/fed_yield_curve"]
 tags = [
     "Yield Curve",

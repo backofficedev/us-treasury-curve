@@ -8,15 +8,10 @@ DATA_DIR = BASE_DIR / "_data"
 START_DATE = "2000-01-01"
 END_DATE = "2025-12-31"
 
-from datetime import datetime
-
 import pandas as pd
 import plotly.graph_objects as go
 import pull_public_repo_data
-from matplotlib import pyplot as plt
 from plotly.subplots import make_subplots
-
-pull_public_repo_data.series_descriptions
 
 ##################################
 ## Format series
@@ -45,7 +40,7 @@ df["net_fed_repo"] = (
 df["Total Reserves over Currency"] = (
     df["TOTRESNS"] / df["CURRCIR"]
 )  # total reserves among depository institutions vs currency in circulation
-df["Total Reserves over GDP"] = df["TOTRESNS"] / df["GDP"]
+df["Total Reserves over GDP"] = df["TOTRESNS"] / df["GDP"].ffill()
 
 df["SOFR_extended_with_Triparty"] = df["SOFR"].fillna(df["REPO-TRI_AR_OO-P"])
 
@@ -162,14 +157,6 @@ df_norm = df_norm_formatted.rename(columns=col_name_to_short_name)
 ## Chart Unnormalized spikes
 ##################################
 
-## Matplotlib
-fig, ax = plt.subplots()
-ax.fill_between(
-    df.index, df["Fed Funds Target Upper"], df["Fed Funds Target Lower"], alpha=0.5
-)
-df[["SOFR (extended with Tri-Party)", "EFFR"]].plot(ax=ax)
-
-## Plotly
 fig = make_subplots()
 fig.add_trace(
     go.Scatter(
@@ -243,42 +230,14 @@ end_date = pd.Timestamp(END_DATE).strftime("%Y-%m-%d")
 fig.update_xaxes(type="date", range=[start_date, end_date])
 fig.update_layout(title_text="Repo Rates and the Fed Funds Rate")
 fig.update_yaxes(title_text="Percent")
-fig.write_html(OUTPUT_DIR / "repo_rates.html", include_plotlyjs="cdn", div_id="chart")
+fig.write_html(OUTPUT_DIR / "repo_rates.html", div_id="chart")
 
 ##################################
 ## Normalized repo rates plot
 ##################################
 
-## Matplotlib
-fig, ax = plt.subplots()
-date_start = "2014-Aug"
-date_end = "2019-Dec"
-_df = df_norm.loc[date_start:, :].copy()
+_df = df_norm.loc["2014-Aug":, :].copy()
 
-ax.fill_between(
-    _df.index, _df["Fed Funds Target Upper"], _df["Fed Funds Target Lower"], alpha=0.2
-)
-_df[
-    [
-        "SOFR (extended with Tri-Party)",
-        "EFFR",
-        "Interest on Reserves",
-        "ON-RRP Facility Rate",
-    ]
-].rename(columns=new_labels).plot(ax=ax)
-plt.ylim(-0.4, 1.0)
-plt.ylabel("Spread of federal feds target midpoint (percent)")
-arrowprops = dict(arrowstyle="->")
-ax.annotate(
-    "Sep. 17, 2019: 3.06%",
-    xy=("2019-Sep-17", 0.95),
-    xytext=("2017-Oct-27", 0.9),
-    arrowprops=arrowprops,
-)
-
-
-## Plotly
-# fig = go.Figure(layout=layout)
 fig = make_subplots()
 # Add traces
 fig.add_trace(
@@ -332,88 +291,15 @@ fig.update_xaxes(type="date", range=[start_date, end_date])
 fig.update_yaxes(range=[-0.2, 0.2])
 fig.update_layout(title_text="Rates Relative to Fed Funds Target Midpoint")
 fig.update_yaxes(title_text="Percent Less Midpoint")
-fig.write_html(OUTPUT_DIR / "repo_rates_normalized.html", include_plotlyjs="cdn", div_id="chart")
+fig.write_html(OUTPUT_DIR / "repo_rates_normalized.html", div_id="chart")
 
 
 ##################################
 ## Normalized plot with GDP line
 ##################################
 
-## Matplotlib
-fig, ax1 = plt.subplots()
-ax2 = ax1.twinx()
+_df = df_norm.loc["2016-Jan":, :]
 
-date_start = "2016-Jan"
-date_end = None
-
-_df = df_norm.loc[date_start:date_end, :].copy()
-_df = _df[
-    [
-        "SOFR (extended with Tri-Party)",
-        # "FNYR-BGCR-A",
-        # 'EFFR',
-        # "FNYR-BGCR-A",
-        # "FNYR-TGCR-A",
-        "Interest on Reserves",
-        "ON-RRP Facility Rate",
-        "Fed Funds Target Upper",  # Fed Funds Upper Limit
-        "Fed Funds Target Lower",  # Fed Funds Lower Limit
-    ]
-].rename(columns=new_labels)
-
-ax1.fill_between(
-    _df.index, _df["Fed Funds Target Upper"], _df["Fed Funds Target Lower"], alpha=0.1
-)
-
-cols = [
-    "SOFR (extended with Tri-Party)",
-    # "FNYR-BGCR-A",
-    # 'EFFR',
-    # "FNYR-BGCR-A",
-    # "FNYR-TGCR-A",
-    "Interest on Reserves",
-    "ON-RRP Facility Rate",
-]
-_df[cols].plot(ax=ax1)
-plt.ylim(-0.4, 1.0)
-plt.ylabel("Rate relative to Federal Funds target midpoint (percent)")
-arrowprops = dict(arrowstyle="->")
-ax1.annotate(
-    "Sep. 17, 2019: 3.06%",
-    xy=("2019-Sep-17", 0.95),
-    xytext=("2020-Oct-27", 0.9),
-    arrowprops=arrowprops,
-)
-
-_df.loc[date_start:date_end, "Fed Balance Sheet / GDP"] = df_norm.loc[
-    date_start:date_end, "Fed Balance Sheet / GDP"
-]
-_df.loc[date_start:, ["Fed Balance Sheet / GDP"]].plot(
-    ax=ax2, color="black", alpha=0.75
-)
-
-ax1.set_ylabel("Basis Points")
-ax2.set_ylabel("Ratio")
-ax1.set_ylim([-0.2, 0.4])
-ax2.set_ylim([0.10, 0.4])
-ax2.legend("")
-plt.title("Black line is Fed Balance Sheet / GDP")
-
-
-## Plotly
-# _df = df_norm.loc[date_start:date_end, :].copy()
-# _df = _df[
-#     [
-#         "SOFR (extended with Tri-Party)",
-#         "Fed Funds Target Upper",
-#         "Fed Funds Target Lower",
-#         # "FNYR-BGCR-A",
-#         # "FNYR-TGCR-A",
-#         "Interest on Reserves",
-#         "ON-RRP Facility Rate",
-#     ]
-# ]
-# fig = go.Figure(layout=layout)
 fig = make_subplots(specs=[[{"secondary_y": True}]])
 # Add traces
 fig.add_trace(
@@ -493,5 +379,5 @@ fig.update_layout(
 fig.update_yaxes(title_text="Percent Less Midpoint", secondary_y=False)
 fig.update_yaxes(title_text="Ratio", secondary_y=True)
 fig.write_html(
-    OUTPUT_DIR / "repo_rates_normalized_w_balance_sheet.html", include_plotlyjs="cdn", div_id="chart"
+    OUTPUT_DIR / "repo_rates_normalized_w_balance_sheet.html", div_id="chart"
 )

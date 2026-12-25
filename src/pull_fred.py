@@ -2,8 +2,9 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from fredapi import Fred
-from chartbook.env import get, get_project_root
+from chartbook.env import get_project_root
+
+import download
 
 DATA_DIR = get_project_root() / "_data"
 # The data window is committed here, not read from .env: two people with
@@ -39,7 +40,7 @@ series_to_pull = {
     # Treasury securities held by the Federal Reserve)
     "CURRCIR": "Currency in Circulation",  # Billions
     "GFDEBTN": "Federal Debt: Total Public Debt",  # Millions, Converted to Billions below
-    "WTREGEN": "Treasury General Account",  # Billions # Liabilities and Capital: Liabilities: Deposits with F.R. Banks,
+    "WTREGEN": "Treasury General Account",  # Millions # Liabilities and Capital: Liabilities: Deposits with F.R. Banks,
     # Other Than Reserve Balances: U.S. Treasury, General Account: Week Average
     "RRPONTSYAWARD": "Fed ON/RRP Award Rate",  # Overnight Reverse Repurchase Agreements
     # Award Rate: Treasury Securities Sold by the Federal Reserve in the Temporary
@@ -136,14 +137,9 @@ def pull_fred(start_date=START_DATE, end_date=END_DATE, ffill=True):
     Lookup series code, e.g., like this:
     https://fred.stlouisfed.org/series/RPONTSYD
     """
-    api_key = get("FRED_API_KEY", default=None)
-    fred = Fred(api_key=api_key)
-    dfs = []
-    for series_id in series_to_pull.keys():
-        series = fred.get_series(series_id, observation_start=start_date, observation_end=end_date)
-        series.name = series_id
-        dfs.append(series)
-    df = pd.concat(dfs, axis=1)
+    # Your FRED_API_KEY if you set one, else FRED's public download, else the
+    # copy in builtin_data/, with a warning. See download.py.
+    df = download.or_builtin(lambda: download.fred(series_to_pull, start_date, end_date), "fred.parquet")
     return _process_fred_data(df, ffill=ffill)
 
 
@@ -158,29 +154,10 @@ def load_fred(data_dir=DATA_DIR):
     return df
 
 
-def demo():
-    df = load_fred()
-
-
 if __name__ == "__main__":
-    filedir = Path(DATA_DIR)
-    target_file = filedir / "fred.parquet"
-    source_file = Path(__file__)
-
-    # Check if target exists and is newer than source (for test mock data)
-    if target_file.exists() and target_file.stat().st_mtime > source_file.stat().st_mtime:
-        print(f"Data file {target_file} is up to date, skipping pull")
-        df = pd.read_parquet(target_file)
-        # Apply processing if needed (for test mock data that may not have derived columns)
-        if "Gen_IORB" not in df.columns:
-            df = _process_fred_data(df)
-            df.to_parquet(target_file)
-            df.to_csv(filedir / "fred.csv")
-            print("Applied post-processing to cached data")
-    else:
-        # END_DATE is the pipeline's cutoff: the pull stops there, not at today.
-        df = pull_fred(START_DATE, END_DATE)
-        filedir.mkdir(parents=True, exist_ok=True)
-        df.to_parquet(target_file)
-        df.to_csv(filedir / "fred.csv")
-        print(f"Saved FRED data to {filedir}")
+    # END_DATE is the pipeline's cutoff: the pull stops there, not at today.
+    df = pull_fred(START_DATE, END_DATE)
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    df.to_parquet(DATA_DIR / "fred.parquet")
+    df.to_csv(DATA_DIR / "fred.csv")
+    print(f"Saved FRED data to {DATA_DIR}")

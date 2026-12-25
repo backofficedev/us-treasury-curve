@@ -15,6 +15,6 @@ for interest rate risk, inflation uncertainty, and supply/demand dynamics.
 
 ## How often is the data updated?
 
-The Federal Reserve Board updates yield curve data daily on business days,
-typically with a one-day lag. Repo market data from the Office of Financial
-Research is also updated daily.
+The sources are updated on business days, but this pipeline stops at
+December 31, 2025, so that everyone who builds it gets the same dates. The cutoff
+is `END_DATE` in the pull scripts in `src/`.

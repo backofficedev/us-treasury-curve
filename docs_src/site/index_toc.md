@@ -2,7 +2,8 @@
 :maxdepth: 1
 :caption: Project Documentation
 
-methodology
+guides/getting-started
 data-sources
-guides_toc.md
+methodology
+guides/faq
 ```

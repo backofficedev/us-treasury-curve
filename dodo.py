@@ -26,7 +26,7 @@ from colorama import Fore, Style, init
 # from among all the other lines printed to the console.
 from doit.reporter import ConsoleReporter
 from chartbook import assets, data
-from chartbook.env import get, get_os_type, get_project_root
+from chartbook.env import get_project_root
 
 try:
     in_slurm = environ["SLURM_JOB_ID"] is not None
@@ -63,9 +63,8 @@ init(autoreset=True)
 
 BASE_DIR = get_project_root()
 DATA_DIR = BASE_DIR / "_data"
-MANUAL_DATA_DIR = BASE_DIR / "data_manual"
+BUILTIN_DIR = BASE_DIR / "builtin_data"  # what a pull uses when its download fails
 OUTPUT_DIR = BASE_DIR / "_output"
-OS_TYPE = get_os_type()
 
 # Where a declared dataframe or chart lives is stated once, in chartbook.toml.
 # data.path("name") reads a dataframe's path from there, and
@@ -73,37 +72,20 @@ OS_TYPE = get_os_type()
 # `chartbook path dataframe/name` and `chartbook path chart/name` commands), so the
 # targets below cannot drift from the manifest. Files the manifest does not
 # declare are still spelled out by hand.
-USER = get("USER", default="")
 
 ## Helpers for handling Jupyter Notebook tasks
 environ["PYDEVD_DISABLE_FILE_VALIDATION"] = "1"
+# Write each Plotly chart as HTML too: without it, the notebook's HTML page has no charts
+environ["PLOTLY_RENDERER"] = "plotly_mimetype+notebook_connected"
 
 
 # fmt: off
 ## Helper functions for automatic execution of Jupyter notebooks
 def jupyter_execute_notebook(notebook_path):
-    return f'jupyter nbconvert --execute --to notebook --ClearMetadataPreprocessor.enabled=True --inplace "{notebook_path}"'
+    return f'jupyter nbconvert --log-level=ERROR --execute --to notebook --ClearMetadataPreprocessor.enabled=True --inplace "{notebook_path}"'
 def jupyter_to_html(notebook_path, output_dir=OUTPUT_DIR):
-    return f'jupyter nbconvert --to html --output-dir="{output_dir}" "{notebook_path}"'
-def jupyter_to_md(notebook_path, output_dir=OUTPUT_DIR):
-    """Requires jupytext"""
-    return f'jupytext --to markdown --output-dir="{output_dir}" "{notebook_path}"'
-def jupyter_clear_output(notebook_path):
-    """Clear the output of a notebook"""
-    return f'jupyter nbconvert --ClearOutputPreprocessor.enabled=True --ClearMetadataPreprocessor.enabled=True --inplace "{notebook_path}"'
+    return f'jupyter nbconvert --log-level=ERROR --to html --output-dir="{output_dir}" "{notebook_path}"'
 # fmt: on
-
-
-def mv(from_path, to_path):
-    """Move a file to a folder"""
-    from_path = Path(from_path)
-    to_path = Path(to_path)
-    to_path.mkdir(parents=True, exist_ok=True)
-    if OS_TYPE == "nix":
-        command = f'mv "{from_path}" "{to_path}"'
-    else:
-        command = f'move "{from_path}" "{to_path}"'
-    return command
 
 
 def copy_file(origin_path, destination_path, mkdir=True):
@@ -146,7 +128,7 @@ def task_config():
     return {
         "actions": [_make_folders],
         "targets": [DATA_DIR, OUTPUT_DIR],
-        "file_dep": [],
+        "uptodate": [True],
         "clean": [],
     }
 
@@ -160,7 +142,11 @@ def task_pull():
             "ipython ./src/pull_fred.py",
         ],
         "targets": [DATA_DIR / "fred.parquet"],
-        "file_dep": ["./src/pull_fred.py"],
+        "file_dep": [
+            "./src/pull_fred.py",
+            "./src/download.py",
+            BUILTIN_DIR / "fred.parquet",
+        ],
         "clean": [],
     }
     yield {
@@ -170,7 +156,11 @@ def task_pull():
             "ipython ./src/pull_ofr_api_data.py",
         ],
         "targets": [DATA_DIR / "ofr_public_repo_data.parquet"],
-        "file_dep": ["./src/pull_ofr_api_data.py"],
+        "file_dep": [
+            "./src/pull_ofr_api_data.py",
+            "./src/download.py",
+            BUILTIN_DIR / "ofr_public_repo_data.parquet",
+        ],
         "clean": [],
     }
     yield {
@@ -180,7 +170,11 @@ def task_pull():
             "ipython ./src/load_fed_yield_curve.py",
         ],
         "targets": [data.path("fed_yield_curve")],
-        "file_dep": ["./src/load_fed_yield_curve.py"],
+        "file_dep": [
+            "./src/load_fed_yield_curve.py",
+            "./src/download.py",
+            BUILTIN_DIR / "fed_yield_curve.parquet",
+        ],
         "clean": [],
     }
 
@@ -202,16 +196,22 @@ def task_claim_curve_at_end():
         "file_dep": ["./src/claim_curve_at_end.py", data.path("fed_yield_curve")],
         # A claim's numbers are committed: a new build that moves them shows in git
         "targets": ["./claims/curve_at_end.toml"],
-        "task_dep": ["pull:fed_yield_curve"],
     }
 
 
+# What src/pull_public_repo_data.py reads, and the scripts it reads it with
+REPO_DATA = [
+    "./src/pull_public_repo_data.py",
+    "./src/pull_fred.py",
+    "./src/pull_ofr_api_data.py",
+    DATA_DIR / "fred.parquet",
+    DATA_DIR / "ofr_public_repo_data.parquet",
+]
+
+
 def task_chart_repo_rates():
-    """Example charts for Chartbook"""
-    file_dep = [
-        "./src/pull_fred.py",
-        "./src/chart_relative_repo_rates.py",
-    ]
+    """Chart repo rates against the federal funds target range"""
+    file_dep = ["./src/chart_relative_repo_rates.py", *REPO_DATA]
     targets = [
         data.path("repo_public"),
         DATA_DIR / "repo_public.xlsx",
@@ -237,6 +237,7 @@ def task_chart_yield_curve():
     file_dep = [
         "./src/load_fed_yield_curve.py",
         "./src/chart_yield_curve.py",
+        data.path("fed_yield_curve"),
     ]
     targets = [
         DATA_DIR / "fed_yield_curve_current.parquet",
@@ -250,7 +251,6 @@ def task_chart_yield_curve():
         ],
         "targets": targets,
         "file_dep": file_dep,
-        "task_dep": ["pull:fed_yield_curve"],
         "clean": True,
     }
 
@@ -258,12 +258,17 @@ def task_chart_yield_curve():
 notebook_tasks = {
     "01_repo_market_summary_ipynb": {
         "path": "./src/01_repo_market_summary_ipynb.py",
-        "file_dep": ["./src/pull_ofr_api_data.py"],
-        "targets": [],
+        "file_dep": REPO_DATA,
+        "targets": [
+            OUTPUT_DIR / "rates_relative_to_midpoint.png",
+            OUTPUT_DIR / "repo_rate_spikes_and_relative_reserves_levels.png",
+            OUTPUT_DIR / "is_spike.csv",
+            DATA_DIR / "AR2024_SEC_4_2_Fed_Balance_Sheet_Repo.xlsx",
+        ],
     },
     "02_term_premium_analysis_ipynb": {
         "path": "./src/02_term_premium_analysis_ipynb.py",
-        "file_dep": ["./src/load_fed_yield_curve.py"],
+        "file_dep": ["./src/load_fed_yield_curve.py", data.path("fed_yield_curve")],
         "targets": [
             assets.path("chart/term_premium_10y_1y"),
             assets.path("chart/term_premium_10y_2y"),
@@ -271,7 +276,6 @@ notebook_tasks = {
             data.path("term_premium"),
             DATA_DIR / "term_premium.xlsx",
         ],
-        "task_dep": ["pull:fed_yield_curve"],
     },
 }
 
@@ -306,9 +310,6 @@ def task_run_notebooks():
             ],
             "clean": True,
         }
-        # Add task_dep if specified
-        if "task_dep" in notebook_tasks[notebook]:
-            task_config["task_dep"] = notebook_tasks[notebook]["task_dep"]
         yield task_config
 # fmt: on
 
@@ -339,15 +340,23 @@ def task_train_term_premium_ar1():
 
 def task_compile_sphinx_docs():
     """Compile Sphinx Docs"""
-    notebook_scripts = [
-        Path(notebook_tasks[notebook]["path"]) for notebook in notebook_tasks.keys()
-    ]
     file_dep = [
         "./README.md",
         "./chartbook.toml",
-        DATA_DIR / "yield_curve.duckdb",  # the page of `yield_slopes` reads it
         "./claims/curve_at_end.toml",
-        *notebook_scripts,
+        # What the site shows: dataframes, charts, notebooks and the model's scores
+        data.path("fed_yield_curve"),
+        data.path("repo_public"),
+        data.path("term_premium"),
+        DATA_DIR / "yield_curve.duckdb",  # the page of `yield_slopes` reads it
+        assets.path("chart/repo_rates"),
+        assets.path("chart/yield_curve_current"),
+        assets.path("chart/term_premium_10y_1y"),
+        assets.path("chart/term_premium_10y_2y"),
+        assets.path("chart/term_premium_10y_3y"),
+        *(OUTPUT_DIR / f"{notebook}.ipynb" for notebook in notebook_tasks),
+        assets.path("model/term_premium_ar1"),
+        OUTPUT_DIR / "term_premium_ar1_metrics.json",
         # The write-ups the site shows
         *sorted(path for path in Path("./docs_src").rglob("*") if path.is_file()),
     ]
@@ -358,11 +367,5 @@ def task_compile_sphinx_docs():
         ],  # Use docs as build destination
         "targets": sphinx_targets,
         "file_dep": file_dep,
-        "task_dep": [
-            "run_notebooks",
-            "train_term_premium_ar1",
-            "build_duckdb",
-            "claim_curve_at_end",
-        ],
         "clean": True,
     }

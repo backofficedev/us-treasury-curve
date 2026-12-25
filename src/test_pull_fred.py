@@ -1,36 +1,35 @@
+"""Check the FRED table that the build wrote. No network."""
+
 import pandas as pd
 import pull_fred
 import pytest
-from chartbook.env import get_project_root
-
-DATA_DIR = get_project_root() / "_data"
 
 
-def test_pull_fred_functionality():
-    df = pull_fred.pull_fred()
-    # Test if the function returns a pandas DataFrame
-    assert isinstance(df, pd.DataFrame)
-
-    # Test if the DataFrame has the expected columns
-    expected_columns = ["CPIAUCNS", "GDP", "GDPC1"]
-    assert all(col in df.columns for col in expected_columns)
-
-    # Test if the function raises an error when given an invalid data directory
-    with pytest.raises(FileNotFoundError):
-        pull_fred.load_fred(data_dir="invalid_directory")
+@pytest.fixture(scope="module")
+def df():
+    try:
+        return pull_fred.load_fred()
+    except FileNotFoundError:
+        pytest.fail("_data/fred.parquet is missing. Build it first: uv run chartbook run")
 
 
-def test_pull_fred_data_validity():
-    df = pull_fred.pull_fred()
+def test_every_series_is_there(df):
+    replaced = {"IORR", "IOER", "IORB"}  # by Gen_IORB
+    for name in set(pull_fred.series_to_pull) - replaced | {"Gen_IORB"}:
+        assert df[name].notna().any(), name
 
-    # Test if the default date range has the expected start date and end date
-    assert df.index.min() == pd.Timestamp("1913-01-01")
-    assert df.index.max() >= pd.Timestamp("2023-09-01")
 
-    # Test if the average annualized growth rate is close to 3.08%
-    ave_annualized_growth = (
-        4
-        * 100
-        * df.loc["1913-01-01":"2023-09-01", "GDPC1"].dropna().pct_change().mean()
-    )
-    assert abs(ave_annualized_growth - 3.08) < 0.1
+def test_dates_are_the_committed_window(df):
+    assert df.index.min() == pd.Timestamp(pull_fred.START_DATE)
+    assert df.index.max() == pd.Timestamp(pull_fred.END_DATE)
+
+
+def test_balance_sheet_is_in_billions(df):
+    # FRED sends millions. The Fed's total assets were between 6 and 10 trillion dollars in 2021-2025.
+    assert df.loc["2021":"2025", "WALCL"].between(6_000, 10_000).all()
+
+
+def test_average_growth_of_real_gdp(df):
+    # About 3% a year since 1947; a revision of GDP moves this by a few hundredths
+    growth = 4 * 100 * df.loc[:"2023-09-01", "GDPC1"].dropna().pct_change().mean()
+    assert growth == pytest.approx(3.1, abs=0.1)

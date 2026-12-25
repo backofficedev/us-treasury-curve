@@ -13,13 +13,14 @@
 # ---
 
 # %% [markdown]
-# # 03. Public Repo Summary Charts
+# # Public Repo Summary Charts
 # This contains a few summary stats and basic charts to get a better understanding of repo.
 #
 #
 # ## Load and Format Data
 
 # %%
+import warnings
 from pathlib import Path
 
 import pandas as pd
@@ -31,6 +32,9 @@ BASE_DIR = get_project_root()
 OUTPUT_DIR = BASE_DIR / "_output"
 DATA_DIR = BASE_DIR / "_data"
 
+# Harmless: pandas says it when it draws lines over a shaded range of dates
+warnings.filterwarnings("ignore", message="This axis already has a converter set")
+
 # %%
 pull_public_repo_data.series_descriptions
 
@@ -41,7 +45,8 @@ df = df.loc["2012-01-01":, :]
 df["target_midpoint"] = (df["DFEDTARU"] + df["DFEDTARL"]) / 2
 df["SOFR-IORB"] = df["SOFR"] - df["Gen_IORB"]
 
-df["Fed Balance Sheet / GDP"] = df["WALCL"] / df["GDP"]
+# GDP is quarterly: carry each value forward to the days until the next one
+df["Fed Balance Sheet / GDP"] = df["WALCL"] / df["GDP"].ffill()
 df["Tri-Party - Fed ON/RRP Rate"] = (df["REPO-TRI_AR_OO-P"] - df["RRPONTSYAWARD"]) * 100
 df["Tri-Party Rate Less Fed Funds Upper Limit"] = (
     df["REPO-TRI_AR_OO-P"] - df["DFEDTARU"]
@@ -56,7 +61,7 @@ df["net_fed_repo"] = (
 df["Total Reserves / Currency"] = (
     df["TOTRESNS"] / df["CURRCIR"]
 )  # total reserves among depository institutions vs currency in circulation
-df["Total Reserves / GDP"] = df["TOTRESNS"] / df["GDP"]
+df["Total Reserves / GDP"] = df["TOTRESNS"] / df["GDP"].ffill()
 
 df["SOFR (extended with Tri-Party)"] = df["SOFR"].fillna(df["REPO-TRI_AR_OO-P"])
 
@@ -90,9 +95,27 @@ for s in [
     df_norm[s] = df[s] - df["target_midpoint"]
 
 # %% [markdown]
-# ## Replicate "Anatomy of a Repo Spike" Charts
+# ## Replicate Figure 1 of "Anatomy of the Repo Rate Spikes in September 2019"
 #
-# Replicate Figure 1 from "Anatomy of the Repo Rate Spikes
+# [Paddrik, Young, Kahn, McCormick and Nguyen (2023)](https://www.financialresearch.gov/working-papers/2023/04/25/anatomy-of-the-repo-rate-spikes-in-september-2019/),
+# OFR Working Paper 23-04, plot the tri-party repo rate and the effective federal funds rate
+# as spreads over the midpoint of the federal funds target range.
+#
+# The paper labels the spike of September 17, 2019 with 3.06%. The charts below label it with
+# the value in the public data. For the tri-party rate it is a little lower than the paper's, because
+# the two are not the same average: the paper has new overnight repos backed by Treasuries, from
+# confidential data, and the public series has overnight and open repos with any collateral.
+
+# %%
+def label_spike(ax, column, x):
+    """Label the spike of September 17, 2019, which goes past the top of the chart."""
+    ax.annotate(
+        f"Sep. 17, 2019: {df_norm.loc['2019-09-17', column]:.2f}%",
+        xy=("2019-Sep-17", 0.95),
+        xytext=(x, 0.9),
+        arrowprops=dict(arrowstyle="->"),
+    )
+
 
 # %%
 fig, ax = plt.subplots()
@@ -115,14 +138,8 @@ _df = df_norm.loc[date_start:date_end, :]
 ax.fill_between(_df.index, _df["DFEDTARU"], _df["DFEDTARL"], alpha=0.2)
 _df[["REPO-TRI_AR_OO-P", "EFFR"]].rename(columns=new_labels).plot(ax=ax)
 plt.ylim(-0.4, 1.0)
-plt.ylabel("Spread of federal feds target midpoint (percent)")
-arrowprops = dict(arrowstyle="->")
-ax.annotate(
-    "Sep. 17, 2019: 3.06%",
-    xy=("2019-Sep-17", 0.95),
-    xytext=("2017-Oct-27", 0.9),
-    arrowprops=arrowprops,
-)
+plt.ylabel("Spread over federal funds target midpoint (percent)")
+label_spike(ax, "REPO-TRI_AR_OO-P", x="2017-Oct-27")
 
 # %%
 fig, ax = plt.subplots()
@@ -135,14 +152,8 @@ _df[["REPO-TRI_AR_OO-P", "EFFR", "Gen_IORB", "RRPONTSYAWARD"]].rename(
     columns=new_labels
 ).plot(ax=ax)
 plt.ylim(-0.4, 1.0)
-plt.ylabel("Spread of federal feds target midpoint (percent)")
-arrowprops = dict(arrowstyle="->")
-ax.annotate(
-    "Sep. 17, 2019: 3.06%",
-    xy=("2019-Sep-17", 0.95),
-    xytext=("2017-Oct-27", 0.9),
-    arrowprops=arrowprops,
-)
+plt.ylabel("Spread over federal funds target midpoint (percent)")
+label_spike(ax, "REPO-TRI_AR_OO-P", x="2017-Oct-27")
 
 # %%
 fig, ax = plt.subplots()
@@ -161,14 +172,8 @@ _df = _df[
 _df.plot(ax=ax)
 plt.ylim(-0.4, 1.0)
 plt.ylabel("Rate relative to Federal Funds target midpoint (percent)")
-arrowprops = dict(arrowstyle="->")
 ax.legend(loc="center left", bbox_to_anchor=(1, 0.5))
-ax.annotate(
-    "Sep. 17, 2019: 3.06%",
-    xy=("2019-Sep-17", 0.95),
-    xytext=("2020-Oct-27", 0.9),
-    arrowprops=arrowprops,
-)
+label_spike(ax, "SOFR", x="2020-Oct-27")
 plt.savefig(OUTPUT_DIR / "rates_relative_to_midpoint.png")
 
 # %%
@@ -182,8 +187,7 @@ _df[["SOFR", "EFFR", "Gen_IORB", "RRPONTSYAWARD"]].rename(columns=new_labels).pl
     ax=ax
 )
 plt.ylim(-0.4, 1.0)
-plt.ylabel("Spread of federal feds target midpoint (percent)")
-arrowprops = dict(arrowstyle="->")
+plt.ylabel("Spread over federal funds target midpoint (percent)")
 ax.legend(loc="center left", bbox_to_anchor=(1, 0.5))
 
 # %% [markdown]
@@ -268,13 +272,6 @@ _df = _df[
 _df.plot(ax=ax1)
 plt.ylim(-0.4, 1.0)
 plt.ylabel("Rate relative to Federal Funds target midpoint (percent)")
-arrowprops = dict(arrowstyle="->")
-ax1.annotate(
-    "Sep. 17, 2019: 3.06%",
-    xy=("2019-Sep-17", 0.95),
-    xytext=("2020-Oct-27", 0.9),
-    arrowprops=arrowprops,
-)
 _df = df[
     [
         "Tri-Party Rate Less Fed Funds Upper Limit",
@@ -286,7 +283,7 @@ _df.loc[date_start:, ["Fed Balance Sheet / GDP"]].plot(
     ax=ax2, color="black", alpha=0.75
 )
 
-ax1.set_ylabel("Basis Points")
+ax1.set_ylabel("Percent, relative to target midpoint")
 ax2.set_ylabel("Ratio")
 ax1.set_ylim([-0.2, 0.4])
 ax2.set_ylim([0.10, 0.4])
@@ -359,7 +356,7 @@ df.index[df["is_SOFR_above_fed_upper"]]
 # %% [markdown]
 # **SOFR vs Interest of Reserves**
 #
-# This measure is good because it represents a kind of arbitrage opportunity. Either leave money at Fed to earn interest, or put money into repo market. This is what the paper, "Reserves were not so amply after all" uses.
+# This measure is good because it represents a kind of arbitrage opportunity. Either leave money at Fed to earn interest, or put money into repo market. This is what the paper, "Reserves Were Not So Ample After All" uses.
 
 # %%
 df[["SOFR-IORB"]].dropna(how="all").plot()

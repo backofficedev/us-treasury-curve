@@ -1,7 +1,7 @@
 
 ## Description
 
-This dataframe contains, among other things,repo rates and the Federal Funds target range. The shaded area shows the Federal Funds target range. During 2019, the Secured Overnight Financing Rate (SOFR), a broad measure of the cost of borrowing cash overnight collateralized by Treasury securities via repurchase agreements, often exceeded the upper limit of the Federal Funds target range. Since SOFR does not extend back further than 2017, we use the average repo rate in the triparty repo market whenever SOFR is unavailable.
+This dataframe contains, among other things, repo rates and the Federal Funds target range. The shaded area shows the Federal Funds target range. During 2019, the Secured Overnight Financing Rate (SOFR), a broad measure of the cost of borrowing cash overnight collateralized by Treasury securities via repurchase agreements, often exceeded the upper limit of the Federal Funds target range. Since SOFR starts in April 2018, we use the average repo rate in the triparty repo market whenever SOFR is unavailable.
 
 
 ## Data Dictionary
@@ -14,9 +14,6 @@ This dataframe contains, among other things,repo rates and the Federal Funds tar
 - **EFFR**: `float64` Effective Federal Funds Rate
 - **OBFR**: `float64` Overnight Bank Funding Rate 
 - **SOFR**: `float64` Secured Overnight Financing Rate
-- **IORR**: `float64` Interest Rate on Required Reserves (IORR Rate) (DISCONTINUED)
-- **IOER**: `float64` Interest Rate on Excess Reserves (IOER Rate) (DISCONTINUED)
-- **IORB**: `float64` Interest Rate on Reserve Balances (IORB Rate)
 - **Fed_Funds_Target_Upper**: `float64`
 - **Fed_Funds_Target_Lower**: `float64`
 - **WALCL**: `float64` Assets: Total Assets: Total Assets (Less Eliminations from Consolidation): Wednesday Level 
@@ -24,7 +21,7 @@ This dataframe contains, among other things,repo rates and the Federal Funds tar
 - **TREAST**: `float64` Assets: Securities Held Outright: U.S. Treasury Securities: All: Wednesday Level
 - **CURRCIR**: `float64` Currency in Circulation
 - **GFDEBTN**: `float64` Federal Debt: Total Public Debt
-- **WTREGEN**: `float64` Liabilities and Capital: Liabilities: Deposits with F.R. Banks, Other Than Reserve Balances: U.S. Treasury, General Account: Week Average
+- **WTREGEN**: `float64` Liabilities and Capital: Liabilities: Deposits with F.R. Banks, Other Than Reserve Balances: U.S. Treasury, General Account: Week Average (millions of dollars)
 - **ON_RRP_Facility_Rate**: `float64` Overnight Reverse Repo Facility Rate
 - **RRPONTSYD**: `float64` Overnight Reverse Repurchase Agreements: Treasury Securities Sold by the Federal Reserve in the Temporary Open Market Operations
 - **RPONTSYD**: `float64` Overnight Repurchase Agreements: Treasury Securities Purchased by the Federal Reserve in the Temporary Open Market Operations 
@@ -47,11 +44,11 @@ This dataframe contains, among other things,repo rates and the Federal Funds tar
 - **target_midpoint**: `float64` Fed Funds target midpoint
 - **SOFR_less_IORB**: `float64` SOFR less interest on reserve balances (backfilled with IOER)
 - **Fed_Balance_Sheet_over_GDP**: `float64` Size of Fed's balance sheet divided by nominal GDP
-- **Tri_Party_less_Fed_ON_RRP_Rate**: `float64` Triparty average rate less the Fed's overnight reverse repurchase agreement facility awared rate
-- **Tri_Party_Rate_Less_Fed_Funds_Upper_Limit**: `float64` Triparty average rate less the Fed Fund's target upper limit
-- **Tri_Party_Rate_Less_Fed_Funds_Midpoint**: `float64` Triparty average rate less the Fed Fund's target range midpoint
-- **net_fed_repo**: `float64` `RPONTSYD - RRPONTSYD`, Fed's total repos minus Fed's reverse repos
+- **Tri_Party_less_Fed_ON_RRP_Rate**: `float64` Triparty average rate less the Fed's overnight reverse repurchase agreement facility award rate, in basis points
+- **Tri_Party_Rate_Less_Fed_Funds_Upper_Limit**: `float64` Triparty average rate less the Fed Fund's target upper limit, in basis points
+- **Tri_Party_Rate_Less_Fed_Funds_Midpoint**: `float64` Triparty average rate less the Fed Fund's target range midpoint, in basis points
+- **net_fed_repo**: `float64` `RPONTSYD - RRPONTSYD`, Fed's total repos minus Fed's reverse repos, in trillions of dollars
 - **Total_Reserves_over_Currency**: `float64` Reserves of Depository Institutions: Total, divided by currency in circulation
 - **Total_Reserves_over_GDP**: `float64` Reserves of Depository Institutions: Total, divided by nominal GDP
-- **SOFR_extended_with_Triparty**: `float64` SOFR only goes back to around 2017. Before then, I use the average triparty repo rate to backfill.
+- **SOFR_extended_with_Triparty**: `float64` SOFR starts in April 2018. Before then, I use the average triparty repo rate to backfill.
 
